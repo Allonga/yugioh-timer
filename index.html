@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yu-Gi-Oh! Timer</title>
+<meta name="theme-color" content="#0b0c12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Yu-Gi-Oh! Timer">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a tournament-table tool: big, glanceable, nothing extra.
+IDEA: a chess clock dressed as the card back.
+PICTURE: two full-height clocks facing each player, controls between them.
+COLOUR and TYPE: a 1v1 duel: Player 2 red (top), Player 1 blue (bottom), cool slate field between; buttons keep the gold trim; Barlow Condensed + Barlow.
+LAYOUT: clocks fill the first screen; settings and how-to below.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#eef0f6,#0b0c12);--ink:light-dark(#14161f,#e8eaf3);--mute:light-dark(#555b6e,#9aa0b4);
+--field:#1b110a;--fieldInk:#e8eaf3;--gold:#d8ab3c;--goldHi:#f5d77a;--red:#c4321c;
+--line:light-dark(#d3d7e3,#262a38);--card:light-dark(#ffffff,#141621);--tint:light-dark(#e3e7f2,#1a1d2a);
+--p1:#2f6fed;--p1Hi:#5b93ff;--p2:#e0352b;--p2Hi:#ff6152;--focus:light-dark(#2f6fed,#5b93ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h2{font:800 28px/1.05 "Barlow Condensed",sans-serif;margin:0 0 12px;padding-bottom:8px;color:var(--ink);background:linear-gradient(90deg,var(--p2) 0 50%,var(--p1) 50% 100%) left bottom/72px 4px no-repeat}
+.pdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.ask{max-width:820px;margin:0 auto}
+.fine{font-size:14px;color:var(--mute)}
+.nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:2px solid currentColor;background:transparent;color:inherit;font:600 16px Barlow;cursor:pointer}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.go{background:var(--red);border-color:var(--gold);color:#fff}
+.rbox{margin:0 0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px 14px}
+.rbox summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-bottom:12px}
+.jgrid label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:20px;height:20px;accent-color:var(--p1)}
+.tt{display:flex;flex-direction:column;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin-top:env(safe-area-inset-top);min-height:520px;background:linear-gradient(180deg,#1c0808 0%,#0b0c12 44%,#0b0c12 56%,#070d1f 100%);padding:10px;gap:10px}
+/* Each side carries its player's colour: idle is a deep tint of it, the running clock lights up in full. */
+#ttP1{--c:var(--p2);--cHi:var(--p2Hi);--deep:#3d0e0c;--deeper:#160505;--edge:#7a201b;--soft:#ffb4aa;--lowHi:#b5122c;--low:#6a0614;--lowEdge:#ff8a7a}
+#ttP0{--c:var(--p1);--cHi:var(--p1Hi);--deep:#0f2350;--deeper:#050b1c;--edge:#21438f;--soft:#b3cbff;--lowHi:#1c3fb0;--low:#0a1a5c;--lowEdge:#8fb4ff}
+.tt-p{flex:1;display:grid;place-items:center;align-content:center;gap:6px;border-radius:16px;border:2px solid var(--edge);background:radial-gradient(ellipse at 50% 40%,var(--deep),var(--deeper) 75%);color:var(--soft);font:inherit;cursor:pointer;padding:12px;position:relative;transition:background .2s,border-color .2s}
+.tt-p.flip{transform:rotate(180deg)}
+.tt-p:focus-visible{outline:3px solid var(--cHi);outline-offset:2px}
+.tt-p.on{background:linear-gradient(180deg,var(--cHi),var(--c));color:#fff;border-color:var(--soft);box-shadow:0 0 28px -6px var(--c)}
+/* Under a minute the running clock drops to a deeper shade of its own colour, with a bright rim. */
+.tt-p.low.on{background:linear-gradient(180deg,var(--lowHi),var(--low));color:#fff;border-color:var(--lowEdge);border-width:3px;box-shadow:0 0 34px -4px var(--lowHi)}
+.tt-p.crit.on{animation:ttpulse 1s infinite}
+.tt-p.out{background:#1b1c22;border-color:#4a4c58;color:#9a9caa}
+@keyframes ttpulse{50%{filter:brightness(1.25)}}
+.tt-name{font:800 clamp(30px,7vw,38px)/1.1 "Barlow Condensed";letter-spacing:.01em}
+.tt-chip{font:700 12px Barlow;letter-spacing:.04em;padding:2px 10px;border-radius:99px;background:rgb(0 0 0/.45);color:#fff;min-height:20px}
+.tt-chip:empty{visibility:hidden}
+.tt-time{font:800 clamp(64px,20vw,132px)/1 "Barlow Condensed";font-variant-numeric:tabular-nums}
+.tt-bar{width:min(320px,70%);height:8px;border-radius:99px;background:rgb(0 0 0/.35);overflow:hidden}
+.tt-bar i{display:block;height:100%;width:100%;background:currentColor;opacity:.8}
+.tt-hint{font-size:14px;opacity:.85;min-height:1.2em}
+.tt-mid{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;color:var(--fieldInk);padding-left:14px}
+.tt-ctl{display:grid;justify-items:center;gap:8px;position:relative;margin-left:auto;flex:none}
+.tt-btns{flex-wrap:nowrap}
+/* Turn line sizes to the button row, never wider, so it stays centred over the buttons. */
+.tt-turn{font:600 15px Barlow;text-align:center;width:0;min-width:100%}
+/* Match timer: a whole-match countdown, separate from the two player clocks. */
+.tt-mleft{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;flex:0 1 auto}
+.tt-match{display:grid;justify-items:start;gap:3px;line-height:1;padding:6px 14px 7px;border-radius:12px;background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.14)}
+.tt-match[hidden]{display:none}
+.tt-match small{font:600 14px Barlow;opacity:.8}
+.tt-match b{font:800 clamp(36px,10vw,50px)/1 "Barlow Condensed";letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Judge Pause: stops every clock, the match clock included. Green so it never reads as a player's colour. */
+.btn.judge{min-width:118px;white-space:nowrap;background:linear-gradient(180deg,#4cd987,#1f9d55);border-color:#a3f5c3;color:#06210f}
+.btn.judge.on{background:#0d3a22;border-color:#4cd987;color:#a3f5c3;animation:ttpulse 1.6s infinite}
+.btn.judge:disabled{opacity:.4;cursor:not-allowed}
+/* Judge timer counts up while a judge call holds the game; its time is added to the match clock on resume. */
+.tt-jt b{font-size:clamp(24px,6.4vw,34px);letter-spacing:.02em}
+.tt-jt.run b{color:#a3f5c3}
+.tt-jt.idle b{opacity:.55}
+@media(max-width:440px){.tt-mleft{gap:8px}.tt-match{padding:5px 8px 6px}.tt-match small{font-size:12px}.tt-match b{font-size:30px}.tt-jt b{font-size:22px}.btn.judge{min-width:0;padding:0 9px}}
+.tt-match.idle b{opacity:.6}
+.tt-match.warn b{color:var(--goldHi)}
+.tt-match.over b{color:var(--p2Hi);animation:ttpulse 1s infinite}
+@media(max-width:440px){.tt-btns{gap:6px}.tt-btns .btn{padding:0 10px;min-width:0}.tt-btns #ttPause{min-width:80px}}
+.tt-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tt-btns .btn{border-color:var(--gold);color:var(--goldHi);min-width:84px}
+.tt-btns .btn.go{color:#fff}
+.tt-mid{position:relative}
+.tt-more{position:absolute;top:calc(100% + 6px);right:0;z-index:5;display:flex;gap:8px;padding:8px;border-radius:12px;background:#1b110a;border:2px solid var(--gold);box-shadow:0 10px 28px rgb(0 0 0/.55)}
+.tt-more[hidden]{display:none}
+.tt-more .btn{border-color:var(--gold);color:var(--goldHi);min-width:96px}
+.tt-more .btn:disabled{opacity:.4;cursor:not-allowed}
+#ttMore[aria-expanded=true]{background:#3a2a1b}
+#ttUndo{position:relative;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-width:128px;white-space:nowrap}
+#ttUndo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,var(--goldHi),var(--gold));transform:scaleX(0);transform-origin:left}
+#ttUndo.holding::before{transform:scaleX(1);transition:transform 2s linear}
+#ttUndo.holding{color:#1b110a;transition:color .6s ease 1s}
+#ttUndo.done{animation:ttdone .4s}
+@keyframes ttdone{0%{filter:brightness(1.6)}100%{filter:none}}
+.tt-btns #ttPause{background:linear-gradient(180deg,var(--goldHi),var(--gold));border-color:var(--goldHi);color:#1b110a}
+.tt-btns .btn:disabled{opacity:.4;cursor:not-allowed}
+#view-timer input:not([type=checkbox]){min-height:44px;font:16px Barlow;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+
+#view-timer input:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+@media(prefers-reduced-motion:reduce){.tt-p{transition:none}.tt-p.crit.on{animation:none}}
+/* iPhone home-screen app: no double-tap zoom or text selection on the clocks, and a dark band under the status bar. */
+html{-webkit-text-size-adjust:100%}
+button,.tt{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tt{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#0b0c12;z-index:10}
+</style>
+</head>
+<body>
+<div id="view-timer">
+ <section class="tt" id="tt">
+  <button class="tt-p flip" id="ttP1" data-p="1" aria-label="Player 2 clock">
+   <span class="tt-name" id="ttN1">Player 2</span><span class="tt-chip" id="ttC1"></span>
+   <span class="tt-time" id="ttT1">5:00</span>
+   <span class="tt-bar"><i id="ttB1"></i></span>
+   <span class="tt-hint" id="ttH1">Tap to go first</span>
+  </button>
+  <div class="tt-mid">
+   <div class="tt-mleft">
+    <div class="tt-match idle" id="ttMatch" role="timer" aria-label="Match time"><small id="ttML">Match</small><b id="ttMT">50:00</b></div>
+    <button class="btn judge" id="ttJudge" disabled aria-pressed="false">Judge Pause</button>
+    <div class="tt-match tt-jt idle" id="ttJT" role="timer" aria-label="Judge time"><small id="ttJL">Judge time</small><b id="ttJV">00:00:00</b></div>
+   </div>
+   <div class="tt-ctl">
+   <span class="tt-turn" id="ttTurn">Tap the player who goes first</span>
+   <div class="tt-btns">
+    <button class="btn go" id="ttEnd" disabled>End turn</button>
+    <button class="btn" id="ttPause" disabled>Pause</button>
+    <button class="btn" id="ttMore" aria-expanded="false" aria-controls="ttMoreMenu">More ⋯</button>
+   </div>
+   <div class="tt-more" id="ttMoreMenu" hidden>
+    <button class="btn" id="ttUndo" disabled aria-label="Undo: press and hold for 2 seconds">Undo</button>
+    <button class="btn" id="ttReset">Reset</button>
+   </div>
+   </div>
+  </div>
+  <button class="tt-p" id="ttP0" data-p="0" aria-label="Player 1 clock">
+   <span class="tt-name" id="ttN0">Player 1</span><span class="tt-chip" id="ttC0"></span>
+   <span class="tt-time" id="ttT0">5:00</span>
+   <span class="tt-bar"><i id="ttB0"></i></span>
+   <span class="tt-hint" id="ttH0">Tap to go first</span>
+  </button>
+ </section>
+ <div class="band" style="padding-top:18px"><div class="ask">
+  <details class="rbox" id="ttSet"><summary>Timer settings</summary>
+   <div class="jgrid" style="margin-top:10px">
+    <label><span><span class="pdot" style="background:var(--p1)"></span>Player 1 name (blue, bottom)</span><input id="ttName0" value="Player 1" maxlength="20"></label>
+    <label><span><span class="pdot" style="background:var(--p2)"></span>Player 2 name (red, top)</span><input id="ttName1" value="Player 2" maxlength="20"></label>
+    <label>Starting time (seconds)<input id="ttStart" type="number" min="10" max="3600" value="300"></label>
+    <label>Added when your turn starts<input id="ttOwn" type="number" min="0" max="600" value="60"></label>
+    <label>Added when opponent's turn starts<input id="ttOpp" type="number" min="0" max="600" value="30"></label>
+    <label>Maximum time (seconds)<input id="ttMax" type="number" min="10" max="3600" value="300"></label>
+    <label>Added when priority is passed to you<input id="ttPass" type="number" min="0" max="30" step="0.1" value="1.7"></label>
+    <label>Match time (minutes)<input id="ttMatchMin" type="number" min="1" max="99" value="50"></label>
+   </div>
+   <label class="chk"><input type="checkbox" id="ttMShow" checked> Match timer: show the mm:ss match clock between the player clocks</label>
+   <label class="chk"><input type="checkbox" id="ttFlip" checked> Face-to-face: turn Player 2's side upside down</label>
+   <label class="chk"><input type="checkbox" id="ttSnd" checked> Clock sounds: click when a clock starts, passes or pauses</label>
+   <div class="nav"><button class="btn" id="ttMD">Master Duel defaults</button><span class="fine">Changes apply when you press Reset.</span></div>
+  </details>
+  <h2 style="margin-top:22px">How to use it</h2>
+  <ul class="fine" style="font-size:15px;line-height:1.6;padding-left:20px">
+   <li><b>Start:</b> the player going first taps their side. Turn 1 begins and their clock runs.</li>
+   <li><b>Passing priority:</b> whoever's clock is running taps their own side when they hand the decision to the other player (for example, to let the opponent respond to an activation). The player receiving priority gets <b>+1.7 seconds</b> to start thinking (never above the maximum). The opponent taps theirs to hand it back.</li>
+   <li><b>End turn:</b> starts the next turn. The new turn player gains 60 seconds and the other player gains 30, never above 5:00 — the Master Duel rule.</li>
+   <li><b>Match timer:</b> the mm:ss clock on the left of the middle strip counts down the whole match (50:00 by default). It starts with the duel and keeps running through Pause and Judge Pause; time spent in a Judge Pause is added back when the game resumes. It turns gold in the last 5 minutes and flashes red at 00:00. Undo doesn't change it; Reset starts it again.</li>
+   <li><b>Pause</b> stops both player clocks for shuffling and the like, but the match clock keeps running. <b>Judge Pause</b> (green) also stops both player clocks while the match clock keeps running, and starts the judge timer beside it counting up in mm:ss:hh (minutes, seconds, hundredths). The button reads "Resume game" until pressed again; then the player clocks resume with the same player active, and the judge time is added to the match clock.</li>
+   <li><b>Undo</b> reverses the last tap or turn change.</li>
+   <li>A clock at 0:00 means that player is out of time (in Master Duel, they lose the duel). This is a casual-play timer, not part of official tournament policy.</li>
+  </ul>
+ </div></div>
+</div>
+
+
+<script>
+{
+/* ---------- Turn Timer (Master Duel style) ---------- */
+const ttEl=id=>document.getElementById(id);
+const TT_DEF={start:300,own:60,opp:30,max:300,pass:1.7,flip:true,snd:true,match:50,mshow:true,n0:'Player 1',n1:'Player 2'};
+/* Chess-clock press, synthesized: a sharp plunger click, a hollow wooden thunk, then the rocker arm's small clack. */
+let ttAC=null,ttNoise=null;
+function ttClick(kind){
+ if(!ttCfg.snd)return;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!ttAC){ttAC=new AC();const n=ttAC.sampleRate*0.08,b=ttAC.createBuffer(1,n,ttAC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;ttNoise=b}
+  if(ttAC.state==='suspended')ttAC.resume();
+  const t=ttAC.currentTime+0.005,out=ttAC.createGain();out.gain.value=kind==='pause'?0.55:0.9;out.connect(ttAC.destination);
+  const burst=(at,freq,q,vol,len)=>{const s=ttAC.createBufferSource();s.buffer=ttNoise;const f=ttAC.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=q;const g=ttAC.createGain();g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(0.001,at+len);s.connect(f);f.connect(g);g.connect(out);s.start(at);s.stop(at+len+0.01)};
+  const thunk=(at,f0,f1,vol,len)=>{const o=ttAC.createOscillator();o.type='triangle';o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+len);const g=ttAC.createGain();g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(0.001,at+len);o.connect(g);g.connect(out);o.start(at);o.stop(at+len+0.01)};
+  if(kind==='pause'){burst(t,1500,2,0.7,0.035);thunk(t,160,90,0.35,0.06);return}
+  burst(t,2600,1.4,1,0.03);thunk(t,210,95,0.6,0.08);burst(t+0.028,4200,3,0.35,0.02);
+ }catch(e){}
+}
+let ttCfg=Object.assign({},TT_DEF,(()=>{try{return JSON.parse(localStorage.getItem('rc.tt')||'{}')}catch(e){return {}}})());
+let tt,ttMatch=0,ttJudge=false,ttJudgeMs=0,ttJudgeAdded=false,ttHist=[],ttLast=0,ttTick=null,ttLock=null;
+function ttNew(){tt={bank:[ttCfg.start*1000,ttCfg.start*1000],active:-1,turnP:-1,turn:0,paused:false,out:-1,started:false};ttMatch=ttCfg.match*60000;ttJudge=false;ttJudgeMs=0;ttJudgeAdded=false}
+function ttSave(){try{localStorage.setItem('rc.tt',JSON.stringify(ttCfg))}catch(e){}}
+function ttLoadForm(){ttEl('ttName0').value=ttCfg.n0;ttEl('ttName1').value=ttCfg.n1;ttEl('ttStart').value=ttCfg.start;ttEl('ttOwn').value=ttCfg.own;ttEl('ttOpp').value=ttCfg.opp;ttEl('ttMax').value=ttCfg.max;ttEl('ttPass').value=ttCfg.pass;ttEl('ttFlip').checked=ttCfg.flip;ttEl('ttSnd').checked=ttCfg.snd!==false;ttEl('ttMatchMin').value=ttCfg.match;ttEl('ttMShow').checked=ttCfg.mshow!==false}
+function ttReadForm(){const n=(id,d,lo,hi)=>{const v=Math.round(+ttEl(id).value);return isFinite(v)&&v>=lo&&v<=hi?v:d};
+ ttCfg={start:n('ttStart',300,10,3600),own:n('ttOwn',60,0,600),opp:n('ttOpp',30,0,600),max:n('ttMax',300,10,3600),pass:(v=>isFinite(v)&&v>=0&&v<=30?Math.round(v*10)/10:1.7)(parseFloat(ttEl('ttPass').value)),flip:ttEl('ttFlip').checked,snd:ttEl('ttSnd').checked,match:n('ttMatchMin',50,1,99),mshow:ttEl('ttMShow').checked,n0:ttEl('ttName0').value.trim()||'Player 1',n1:ttEl('ttName1').value.trim()||'Player 2'};
+ if(ttCfg.start>ttCfg.max)ttCfg.max=ttCfg.start;ttSave()}
+function ttFmt(ms){ms=Math.max(0,ms);if(ms<10000)return (Math.floor(ms/100)/10).toFixed(1);const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function ttSettle(){const now=performance.now();
+ /* The match clock runs through both pauses; Judge Pause time is added back to it on resume. */
+ if(ttJudge)ttJudgeMs+=now-ttLast;
+ if(tt.started&&tt.out<0&&ttMatch>0){ttMatch-=now-ttLast;if(ttMatch<=0){ttMatch=0;try{navigator.vibrate&&navigator.vibrate([200,100,200,100,200])}catch(e){}}}if(tt.active>=0&&!tt.paused&&!ttJudge&&tt.out<0){tt.bank[tt.active]-=now-ttLast;if(tt.bank[tt.active]<=0){tt.bank[tt.active]=0;tt.out=tt.active;try{navigator.vibrate&&navigator.vibrate([300,100,300])}catch(e){}}}ttLast=now}
+function ttSnap(){ttHist.push(JSON.stringify(tt));if(ttHist.length>60)ttHist.shift()}
+function ttAdd(p,sec){tt.bank[p]=Math.min(ttCfg.max*1000,tt.bank[p]+sec*1000)}
+function ttStartTurn(p){tt.turn++;tt.turnP=p;ttAdd(p,ttCfg.own);ttAdd(1-p,ttCfg.opp);tt.active=p}
+function ttTap(p){
+ if(tt.out>=0||tt.paused||ttJudge)return;ttSettle();
+ if(!tt.started){ttSnap();tt.started=true;ttStartTurn(p);ttClick('press');ttWake();ttDraw();return}
+ if(tt.active!==p)return;
+ ttSnap();tt.active=1-p;ttAdd(1-p,ttCfg.pass);ttClick('press');ttDraw();
+}
+function ttEndTurn(){if(!tt.started||tt.out>=0||ttJudge)return;ttSettle();ttSnap();tt.paused=false;ttStartTurn(1-tt.turnP);ttClick('press');ttDraw()}
+function ttPause(){if(!tt.started||tt.out>=0||ttJudge)return;ttSettle();tt.paused=!tt.paused;ttClick('pause');ttDraw()}
+/* Judge Pause stops the player clocks and counts the judge time up; on resume that time is added to the match clock
+   and play continues with the same player active. */
+function ttJFmt(ms){ms=Math.max(0,ms);const p=n=>String(n).padStart(2,'0');return p(Math.floor(ms/60000))+':'+p(Math.floor(ms/1000)%60)+':'+p(Math.floor(ms/10)%100)}
+function ttJLoop(){if(!ttJudge)return;ttEl('ttJV').textContent=ttJFmt(ttJudgeMs+performance.now()-ttLast);requestAnimationFrame(ttJLoop)}
+function ttJudgePause(){if(!tt.started||tt.out>=0)return;ttSettle();
+ if(!ttJudge){ttJudge=true;ttJudgeMs=0;ttJudgeAdded=false;requestAnimationFrame(ttJLoop)}
+ else{ttJudge=false;tt.paused=false;ttMatch+=ttJudgeMs;ttJudgeAdded=true}
+ ttClick('pause');ttDraw()}
+function ttUndo(){if(!ttHist.length)return;tt=JSON.parse(ttHist.pop());if(!tt.started)ttMatch=ttCfg.match*60000;ttLast=performance.now();ttDraw()}
+/* Undo and Reset live behind "More" so they can't be hit by accident; a tap outside the open menu only closes it. */
+function ttMenu(open){ttEl('ttMoreMenu').hidden=!open;ttEl('ttMore').setAttribute('aria-expanded',String(open))}
+function ttResetAll(){ttMenu(false);ttReadForm();ttNew();ttHist=[];ttLast=performance.now();ttDraw()}
+async function ttWake(){try{if(navigator.wakeLock&&!ttLock)ttLock=await navigator.wakeLock.request('screen')}catch(e){}}
+let ttPrevSec=[999,999];
+function ttDraw(){
+ ttSettle();
+ const names=[ttCfg.n0,ttCfg.n1];
+ ttEl('ttP1').classList.toggle('flip',ttCfg.flip);
+ for(const p of [0,1]){
+  const el=ttEl('ttP'+p),ms=tt.bank[p],on=tt.active===p&&tt.out<0;
+  ttEl('ttN'+p).textContent=names[p];ttEl('ttT'+p).textContent=ttFmt(ms);
+  ttEl('ttB'+p).style.width=Math.max(0,Math.min(100,ms/(ttCfg.max*10)))+'%';
+  ttEl('ttC'+p).textContent=tt.turnP===p&&tt.started?`TURN ${tt.turn}`:'';
+  el.classList.toggle('on',on);el.classList.toggle('low',ms<60000);el.classList.toggle('crit',ms<10000&&!tt.paused&&!ttJudge);el.classList.toggle('out',tt.out===p);
+  const sec=Math.ceil(ms/1000);if(on&&!tt.paused&&ttPrevSec[p]>10&&sec<=10){try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}ttPrevSec[p]=sec;
+  ttEl('ttH'+p).textContent=!tt.started?'Tap to go first':tt.out===p?'Out of time':ttJudge?'Judge pause':tt.paused?'Paused':on?'Your decision — tap to pass':'Waiting';
+ }
+ {const m=ttEl('ttMatch'),s=Math.ceil(ttMatch/1000);m.hidden=ttCfg.mshow===false;
+  ttEl('ttMT').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  ttEl('ttML').textContent=ttMatch<=0?'Time':'Match';
+  m.classList.toggle('idle',!tt.started||tt.out>=0);m.classList.toggle('warn',ttMatch>0&&ttMatch<=300000);m.classList.toggle('over',ttMatch<=0)}
+ ttEl('ttTurn').textContent=!tt.started?'Tap the player who goes first':tt.out>=0?`${names[tt.out]} ran out of time on turn ${tt.turn}`:`Turn ${tt.turn} · ${names[tt.turnP]}'s turn${ttJudge?' · judge pause':tt.paused?' · paused':''}`;
+ ttEl('ttEnd').disabled=!tt.started||tt.out>=0||ttJudge;ttEl('ttPause').disabled=!tt.started||tt.out>=0||ttJudge;
+ {const j=ttEl('ttJudge');j.disabled=!tt.started||tt.out>=0;j.textContent=ttJudge?'Resume game':'Judge Pause';j.classList.toggle('on',ttJudge);j.setAttribute('aria-pressed',String(ttJudge))}
+ {const jt=ttEl('ttJT');ttEl('ttJV').textContent=ttJFmt(ttJudgeMs);ttEl('ttJL').textContent=ttJudgeAdded?'Added to match':'Judge time';jt.classList.toggle('run',ttJudge);jt.classList.toggle('idle',!ttJudge)}ttEl('ttPause').textContent=tt.paused?'Resume':'Pause';ttEl('ttUndo').disabled=!ttHist.length;
+}
+ttNew();ttLoadForm();ttLast=performance.now();
+ttEl('ttP0').onclick=()=>ttTap(0);ttEl('ttP1').onclick=()=>ttTap(1);
+ttEl('ttEnd').onclick=ttEndTurn;ttEl('ttPause').onclick=ttPause;ttEl('ttJudge').onclick=ttJudgePause;
+/* Undo fires only after a continuous 2-second hold; the fill bar shows progress, and letting go early cancels it. */
+let ttHoldT=null;
+function ttHoldStart(){const b=ttEl('ttUndo');if(b.disabled||ttHoldT)return;b.classList.remove('done');b.classList.add('holding');
+ ttHoldT=setTimeout(()=>{ttHoldT=null;b.classList.remove('holding');ttUndo();b.classList.add('done');setTimeout(()=>b.classList.remove('done'),400)},2000)}
+function ttHoldEnd(){if(ttHoldT){clearTimeout(ttHoldT);ttHoldT=null}ttEl('ttUndo').classList.remove('holding')}
+{const b=ttEl('ttUndo');
+ b.addEventListener('pointerdown',e=>{if(e.button===0)ttHoldStart()});
+ for(const ev of ['pointerup','pointerleave','pointercancel','blur'])b.addEventListener(ev,ttHoldEnd);
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+ b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)ttHoldStart()}});
+ b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')ttHoldEnd()});}
+ttEl('ttReset').onclick=()=>{if(tt.started&&tt.out<0&&!tt.paused){ttSettle();tt.paused=true;ttDraw();ttEl('ttReset').textContent='Confirm reset';setTimeout(()=>{ttEl('ttReset').textContent='Reset'},4000);if(!ttEl('ttReset').dataset.arm){ttEl('ttReset').dataset.arm='1';setTimeout(()=>{delete ttEl('ttReset').dataset.arm},4000);return}}delete ttEl('ttReset').dataset.arm;ttEl('ttReset').textContent='Reset';ttResetAll()};
+ttEl('ttMD').onclick=()=>{ttEl('ttStart').value=300;ttEl('ttOwn').value=60;ttEl('ttOpp').value=30;ttEl('ttMax').value=300};
+ttEl('ttFlip').onchange=()=>{ttCfg.flip=ttEl('ttFlip').checked;ttSave();ttDraw()};
+ttEl('ttMShow').onchange=()=>{ttCfg.mshow=ttEl('ttMShow').checked;ttSave();ttDraw()};
+ttEl('ttMore').onclick=()=>ttMenu(ttEl('ttMoreMenu').hidden);
+document.addEventListener('click',e=>{if(ttEl('ttMoreMenu').hidden||ttEl('ttMoreMenu').contains(e.target)||ttEl('ttMore').contains(e.target))return;e.preventDefault();e.stopPropagation();ttMenu(false)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ttEl('ttMoreMenu').hidden){ttMenu(false);ttEl('ttMore').focus()}});
+ttEl('ttSnd').onchange=()=>{ttCfg.snd=ttEl('ttSnd').checked;ttSave();if(ttCfg.snd)ttClick('press')};
+for(const id of ['ttName0','ttName1'])ttEl(id).oninput=()=>{ttCfg.n0=ttEl('ttName0').value.trim()||'Player 1';ttCfg.n1=ttEl('ttName1').value.trim()||'Player 2';ttSave();ttDraw()};
+ttTick=setInterval(()=>{if(tt.started)ttDraw()},100);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&tt.started)ttWake()});
+ttDraw();
+}
+</script>
+<script>
+/* Offline support: the service worker keeps a copy of the app so it opens without internet after the first visit. */
+if('serviceWorker' in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+</script>
+</body>
+</html>
