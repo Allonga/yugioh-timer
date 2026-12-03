@@ -1,6 +1,6 @@
 /* Offline cache for the Yu-Gi-Oh! Timer home-screen app.
    Bump VERSION whenever a file changes so phones pick up the update. */
-const VERSION = 'v1.3.0';
+const VERSION = 'v1.4.0';
 const CACHE = 'yugioh-timer-' + VERSION;
 const SHELL = ['./', 'index.html', 'manifest.webmanifest',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];

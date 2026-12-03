@@ -65,13 +65,14 @@ h2{font:800 28px/1.05 "Barlow Condensed",sans-serif;margin:0 0 12px;padding-bott
 .tt-bar{width:min(320px,70%);height:8px;border-radius:99px;background:rgb(0 0 0/.35);overflow:hidden}
 .tt-bar i{display:block;height:100%;width:100%;background:currentColor;opacity:.8}
 .tt-hint{font-size:14px;opacity:.85;min-height:1.2em}
-.tt-mid{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;color:var(--fieldInk);padding-left:14px}
-.tt-ctl{display:grid;justify-items:center;gap:8px;position:relative;margin-left:auto;flex:none}
+/* Middle strip: everything centred and stacked, match row on top, turn line and buttons below. */
+.tt-mid{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--fieldInk)}
+.tt-ctl{display:grid;justify-items:center;gap:8px;position:relative}
 .tt-btns{flex-wrap:nowrap}
 /* Turn line sizes to the button row, never wider, so it stays centred over the buttons. */
 .tt-turn{font:600 15px Barlow;text-align:center;width:0;min-width:100%}
 /* Match timer: a whole-match countdown, separate from the two player clocks. */
-.tt-mleft{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;flex:0 1 auto}
+.tt-mleft{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px}
 .tt-match{display:grid;justify-items:start;gap:3px;line-height:1;padding:6px 14px 7px;border-radius:12px;background:rgb(255 255 255/.06);border:1px solid rgb(255 255 255/.14)}
 .tt-match[hidden]{display:none}
 .tt-match small{font:600 14px Barlow;opacity:.8}
@@ -89,11 +90,11 @@ h2{font:800 28px/1.05 "Barlow Condensed",sans-serif;margin:0 0 12px;padding-bott
 .tt-match.warn b{color:var(--goldHi)}
 .tt-match.over b{color:var(--p2Hi);animation:ttpulse 1s infinite}
 @media(max-width:440px){.tt-btns{gap:6px}.tt-btns .btn{padding:0 10px;min-width:0}.tt-btns #ttPause{min-width:80px}}
-.tt-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tt-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .tt-btns .btn{border-color:var(--gold);color:var(--goldHi);min-width:84px}
 .tt-btns .btn.go{color:#fff}
 .tt-mid{position:relative}
-.tt-more{position:absolute;top:calc(100% + 6px);right:0;z-index:5;display:flex;gap:8px;padding:8px;border-radius:12px;background:#1b110a;border:2px solid var(--gold);box-shadow:0 10px 28px rgb(0 0 0/.55)}
+.tt-more{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:8px;padding:8px;border-radius:12px;background:#1b110a;border:2px solid var(--gold);box-shadow:0 10px 28px rgb(0 0 0/.55)}
 .tt-more[hidden]{display:none}
 .tt-more .btn{border-color:var(--gold);color:var(--goldHi);min-width:96px}
 .tt-more .btn:disabled{opacity:.4;cursor:not-allowed}
